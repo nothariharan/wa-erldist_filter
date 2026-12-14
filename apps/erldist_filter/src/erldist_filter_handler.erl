@@ -381,6 +381,11 @@ classify_send_to_rex(Handler, Sysname, Control, Payload) ->
             ?hint_safe_payload();
         {features_reply, Sysname, Features} when is_list(Features) ->
             ?hint_safe_payload();
+        %% Liveness probes from ops tooling (`rpc:call(Node, erlang, node, [])`,
+        %% `rpc:call(Node, net_adm, ping, [Other])`) were being dropped, which made
+        %% healthy nodes look down. BIF and net_adm calls are read-only.
+        {'$gen_call', _From, {call, Mod, _Fun, _Args, _GroupLeader}} when Mod =:= erlang; Mod =:= net_adm ->
+            ?hint_safe_payload();
         _ ->
             ?hint_drop_payload()
     end.
